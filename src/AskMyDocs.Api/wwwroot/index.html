@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskMyDocs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* An archive desk: documents on the dark shelf to the left, the conversation on white paper to the right.
+   Mint marks what the answer is built on (citations, selected documents); coral is for problems. */
+:root{color-scheme:light dark;
+  --paper:light-dark(#ffffff,#0e1512);--ink:light-dark(#14201b,#e6efe9);--mute:light-dark(#56645d,#9fb1a7);
+  --shelf:#10231c;--shelf2:#18322a;--shelfink:#e8f3ed;--shelfmute:#a9c2b5;
+  --mint:#b8f5d0;--mintdeep:light-dark(#0f6b45,#7fe0ab);--line:light-dark(#e2e8e4,#25332c);
+  --bubble:light-dark(#f2f6f3,#16201b);--coral:#ff6f59}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr}
+h1,h2{font-family:'Space Grotesk',Inter,sans-serif;margin:0;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mintdeep);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 20px;background:var(--shelf);color:var(--shelfink)}
+header h1{font-size:22px}
+header h1 span{color:var(--mint)}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--shelf2)}
+.status::before{content:"";width:9px;height:9px;border-radius:50%;background:#8aa;flex:none}
+.status.ok::before{background:var(--mint)}.status.warn::before{background:#ffd166}.status.bad::before{background:var(--coral)}
+.links a{color:var(--shelfmute);font-size:14px;margin-left:14px}
+
+main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);min-height:0}
+aside{background:var(--shelf);color:var(--shelfink);padding:20px;overflow:auto;border-top:1px solid #224237}
+aside h2{font-size:18px;margin-bottom:12px}
+.drop{display:block;border:2px dashed #3d6b59;border-radius:12px;padding:18px;text-align:center;cursor:pointer;color:var(--shelfmute);font-size:15px}
+.drop strong{display:block;color:var(--shelfink);font-size:16px;margin-bottom:2px}
+.drop.over,.drop:hover{border-color:var(--mint);color:var(--shelfink)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.upmsg{font-size:14px;margin:10px 0 0;color:var(--shelfmute)}
+.upmsg.err{color:#ffb4a6}
+.docs{list-style:none;margin:16px 0 0;padding:0}
+.docs li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid #224237}
+.docs input{width:18px;height:18px;margin-top:3px;accent-color:var(--mint)}
+.docs .name{font-weight:600;overflow-wrap:anywhere}
+.docs .meta{font-size:13px;color:var(--shelfmute)}
+.docs .stale{color:#ffd166}
+.del{background:none;border:0;color:var(--shelfmute);cursor:pointer;min-width:44px;min-height:32px;border-radius:6px;font-size:14px}
+.del:hover{color:var(--shelfink);background:var(--shelf2)}
+.confirm{grid-column:2/-1;display:flex;gap:8px;align-items:center;font-size:14px}
+.confirm button{border:0;border-radius:6px;padding:4px 10px;cursor:pointer}
+.confirm .yes{background:var(--coral);color:#fff}.confirm .no{background:var(--shelf2);color:var(--shelfink)}
+.empty{font-size:14px;color:var(--shelfmute);margin-top:16px}
+
+section.chat{display:grid;grid-template-rows:1fr auto;min-height:0}
+.log{overflow:auto;padding:24px clamp(16px,4vw,48px)}
+.intro{max-width:640px;margin:8vh auto 0;text-align:left}
+.intro h2{font-size:clamp(28px,4vw,40px);line-height:1.1;margin-bottom:10px}
+.intro p{color:var(--mute);margin:0 0 18px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}
+.sugg button{border:1.5px solid var(--line);background:var(--paper);border-radius:99px;padding:8px 14px;cursor:pointer;font-size:15px}
+.sugg button:hover{border-color:var(--mintdeep)}
+.msg{max-width:780px;margin:0 auto 20px}
+.q{background:var(--shelf);color:var(--shelfink);border-radius:14px 14px 4px 14px;padding:10px 16px;width:fit-content;max-width:85%;margin-left:auto;white-space:pre-wrap}
+.a{background:var(--bubble);border-radius:14px 14px 14px 4px;padding:14px 18px}
+.a p{margin:0 0 10px}.a ul{margin:0 0 10px;padding-left:22px}
+.a.err{background:color-mix(in srgb,var(--coral) 14%,var(--paper));border-left:4px solid var(--coral)}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 6px;margin:0 2px;border:0;border-radius:6px;background:var(--mint);color:#0b3b27;font:600 13px Inter,sans-serif;cursor:pointer;vertical-align:1px}
+.foot{font-size:13px;color:var(--mute);margin-top:8px}
+.srcs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.srcs h3{font-size:14px;margin:0 0 6px}
+.src{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--paper)}
+.src summary{cursor:pointer;padding:8px 12px;font-size:14px;display:flex;gap:8px;align-items:baseline}
+.src summary b{color:var(--mintdeep)}
+.src .score{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
+.src p{margin:0;padding:0 12px 12px;font-size:14px;color:var(--mute);white-space:pre-wrap}
+.src.flash{outline:3px solid var(--mintdeep)}
+.typing{color:var(--mute);font-style:italic}
+form.ask{display:flex;gap:10px;align-items:flex-end;padding:14px clamp(16px,4vw,48px) 18px;border-top:1px solid var(--line);background:var(--paper)}
+form.ask textarea{flex:1;resize:none;min-height:48px;max-height:160px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);font-size:16px}
+form.ask button{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--shelf);color:var(--mint);font-weight:600;cursor:pointer}
+form.ask button:disabled{opacity:.5;cursor:default}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}aside{max-height:40vh}.links{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ask<span>My</span>Docs</h1>
+  <div><span class="status" id="status">Revisando conexión con la IA…</span><span class="links"><a href="/swagger">API</a></span></div>
+</header>
+<main>
+  <aside>
+    <h2>Documentos</h2>
+    <label class="drop" id="drop">
+      <strong>Subí un PDF, TXT o MD</strong>
+      Arrastralo acá o hacé clic para elegirlo
+      <input type="file" id="file" accept=".pdf,.txt,.md">
+    </label>
+    <p class="upmsg" id="upmsg" role="status"></p>
+    <ul class="docs" id="docs"></ul>
+    <p class="empty" id="nodocs" hidden>Todavía no hay documentos. Subí uno para empezar.</p>
+  </aside>
+  <section class="chat">
+    <div class="log" id="log" aria-live="polite">
+      <div class="intro" id="intro">
+        <h2>Preguntale a tus documentos</h2>
+        <p>Las respuestas salen solo de los archivos cargados y cada dato indica de qué fragmento y página viene. La IA corre en esta computadora: los documentos no se envían a ningún servicio externo.</p>
+        <div class="sugg" id="sugg">
+          <button type="button">¿Cuántos días de vacaciones corresponden?</button>
+          <button type="button">¿Cuánto dura el período de prueba?</button>
+          <button type="button">¿Qué indemnización corresponde por despido sin causa?</button>
+        </div>
+      </div>
+    </div>
+    <form class="ask" id="ask">
+      <label for="q" hidden>Pregunta</label>
+      <textarea id="q" rows="1" maxlength="1000" placeholder="Escribí tu pregunta… (Enter envía, Shift+Enter baja de línea)"></textarea>
+      <button type="submit" id="send">Preguntar</button>
+    </form>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const c of children) node.append(c);
+  return node;
+};
+let docs = [];
+let currentModel = null;
+const excluded = new Set();
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  if (response.status === 204) return null;
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.detail || body?.title || `Error ${response.status}`);
+  return body;
+}
+
+// ---- Status --------------------------------------------------------------------------
+async function loadStatus() {
+  const s = $('status');
+  try {
+    const st = await api('/api/status');
+    currentModel = st.embeddingModel;
+    s.className = 'status ' + (!st.reachable ? 'bad' : st.missingModels.length ? 'warn' : 'ok');
+    s.textContent = st.reachable && !st.missingModels.length ? `IA local lista · ${st.chatModel} + ${st.embeddingModel}` : st.message;
+  } catch (e) {
+    s.className = 'status bad';
+    s.textContent = 'No se pudo consultar el estado de la IA.';
+  }
+  renderDocs();
+}
+
+// ---- Documents -----------------------------------------------------------------------
+const size = b => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+
+async function loadDocs() {
+  try { docs = await api('/api/documents'); } catch (e) { docs = []; setUpMsg(e.message, true); }
+  renderDocs();
+}
+
+function renderDocs() {
+  const list = $('docs');
+  list.replaceChildren();
+  $('nodocs').hidden = docs.length > 0;
+  for (const d of docs) {
+    const check = el('input', { type: 'checkbox', checked: !excluded.has(d.id), title: 'Usar este documento en las respuestas' });
+    check.addEventListener('change', () => { check.checked ? excluded.delete(d.id) : excluded.add(d.id); });
+    const meta = [d.pageCount ? `${d.pageCount} págs.` : null, `${d.chunkCount} fragmentos`, size(d.sizeBytes)].filter(Boolean).join(' · ');
+    const info = el('div', {}, el('div', { className: 'name', textContent: d.name }), el('div', { className: 'meta', textContent: meta }));
+    if (currentModel && d.embeddingModel !== currentModel)
+      info.append(el('div', { className: 'meta stale', textContent: `Indexado con ${d.embeddingModel}: volvé a subirlo para usarlo con ${currentModel}.` }));
+    const del = el('button', { className: 'del', type: 'button', textContent: 'Borrar', title: `Borrar ${d.name}` });
+    const item = el('li', {}, check, info, del);
+    del.addEventListener('click', () => {
+      if (item.querySelector('.confirm')) return;
+      const yes = el('button', { className: 'yes', type: 'button', textContent: 'Sí, borrar' });
+      const no = el('button', { className: 'no', type: 'button', textContent: 'Cancelar' });
+      const box = el('div', { className: 'confirm' }, '¿Borrar el documento?', yes, no);
+      no.addEventListener('click', () => box.remove());
+      yes.addEventListener('click', async () => {
+        try { await api(`/api/documents/${d.id}`, { method: 'DELETE' }); excluded.delete(d.id); await loadDocs(); }
+        catch (e) { setUpMsg(e.message, true); }
+      });
+      item.append(box);
+      no.focus();
+    });
+    list.append(item);
+  }
+}
+
+function setUpMsg(text, isError = false) { const m = $('upmsg'); m.textContent = text; m.className = 'upmsg' + (isError ? ' err' : ''); }
+
+async function upload(file) {
+  if (!file) return;
+  setUpMsg(`Procesando ${file.name}… Leer y indexar un documento largo puede tardar un par de minutos.`);
+  $('file').disabled = true;
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const doc = await api('/api/documents', { method: 'POST', body: form });
+    setUpMsg(`Listo: ${doc.name} (${doc.chunkCount} fragmentos).`);
+    await loadDocs();
+  } catch (e) {
+    setUpMsg(e.message, true);
+  } finally {
+    $('file').disabled = false;
+    $('file').value = '';
+  }
+}
+
+$('file').addEventListener('change', e => upload(e.target.files[0]));
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files[0]); });
+
+// ---- Chat ----------------------------------------------------------------------------
+const log = $('log');
+const scrollDown = () => { log.scrollTop = log.scrollHeight; };
+
+// Renders the model's answer safely: paragraphs, "- " lists, **bold** and [n] citation buttons. No HTML from the model is used.
+function renderAnswer(text, sourcesBox) {
+  const box = document.createDocumentFragment();
+  let list = null;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) { list = null; continue; }
+    const bullet = /^([-*•]|\d+[.)])\s+/.exec(line);
+    const target = bullet ? (list ??= box.appendChild(el('ul'))).appendChild(el('li')) : box.appendChild(el('p'));
+    if (!bullet) list = null;
+    const content = bullet ? line.slice(bullet[0].length) : line;
+    for (const part of content.split(/(\*\*[^*]+\*\*|\[\d+(?:\s*,\s*\d+)*\])/)) {
+      if (!part) continue;
+      if (part.startsWith('**') && part.endsWith('**')) target.append(el('strong', { textContent: part.slice(2, -2) }));
+      else if (/^\[\d/.test(part)) {
+        for (const n of part.slice(1, -1).split(',').map(x => x.trim())) {
+          const chip = el('button', { className: 'cite', type: 'button', textContent: n, title: `Ver fragmento ${n}` });
+          chip.addEventListener('click', () => {
+            const src = sourcesBox.querySelector(`[data-n="${n}"]`);
+            if (!src) return;
+            src.open = true;
+            src.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            src.classList.add('flash');
+            setTimeout(() => src.classList.remove('flash'), 1200);
+          });
+          target.append(chip);
+        }
+      } else target.append(part);
+    }
+  }
+  return box;
+}
+
+function sourceItem(s) {
+  const where = s.page ? `${s.documentName}, pág. ${s.page}` : s.documentName;
+  const summary = el('summary', {}, el('b', { textContent: `[${s.number}]` }), el('span', { textContent: where }),
+    el('span', { className: 'score', textContent: `similitud ${(s.score * 100).toFixed(0)}%` }));
+  const item = el('details', { className: 'src' }, summary, el('p', { textContent: s.excerpt }));
+  item.dataset.n = s.number;
+  return item;
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (!question) return;
+  $('intro')?.remove();
+  log.append(el('div', { className: 'msg' }, el('div', { className: 'q', textContent: question })));
+  const answer = el('div', { className: 'a' }, el('span', { className: 'typing', textContent: 'Buscando en los documentos y redactando la respuesta…' }));
+  log.append(el('div', { className: 'msg' }, answer));
+  scrollDown();
+  $('send').disabled = true;
+
+  try {
+    const selected = docs.filter(d => !excluded.has(d.id)).map(d => d.id);
+    if (docs.length && !selected.length) throw new Error('Marcá al menos un documento para buscar.');
+    const r = await api('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, documentIds: excluded.size ? selected : null })
+    });
+
+    const sources = el('div', { className: 'srcs' });
+    answer.replaceChildren(renderAnswer(r.answer, sources));
+    const cited = r.sources.filter(s => s.cited), other = r.sources.filter(s => !s.cited);
+    if (cited.length) sources.append(el('h3', { textContent: 'Fuentes citadas' }), ...cited.map(sourceItem));
+    if (other.length) {
+      const more = el('details', {}, el('summary', { className: 'foot', textContent: other.length === 1 ? 'Otro fragmento consultado' : `Otros ${other.length} fragmentos consultados` }), ...other.map(sourceItem));
+      sources.append(more);
+    }
+    if (r.sources.length) answer.append(sources);
+    answer.append(el('div', { className: 'foot', textContent: `${r.model} · ${(r.elapsedMilliseconds / 1000).toFixed(1)} s` }));
+  } catch (e) {
+    answer.className = 'a err';
+    answer.replaceChildren(el('p', { textContent: e.message }));
+  } finally {
+    $('send').disabled = false;
+    scrollDown();
+  }
+}
+
+const q = $('q');
+$('ask').addEventListener('submit', e => { e.preventDefault(); const text = q.value; q.value = ''; q.style.height = ''; ask(text); });
+q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('ask').requestSubmit(); } });
+q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 160) + 'px'; });
+for (const b of $('sugg').querySelectorAll('button')) b.addEventListener('click', () => ask(b.textContent));
+
+loadStatus();
+loadDocs();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Example requests for Visual Studio, Rider or the VS Code "REST Client" extension.
+# Start the API first (see README). The web page at http://localhost:5090 does the same with a nicer face.
+
+@baseUrl = http://localhost:5090
+
+### 1. Is the AI ready? (Ollama reachable and models installed)
+GET {{baseUrl}}/api/status
+
+### 2. Upload a document
+# @name upload
+POST {{baseUrl}}/api/documents
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="reglamento-mutual-ejemplo.md"
+Content-Type: text/markdown
+
+< ./samples/reglamento-mutual-ejemplo.md
+--boundary--
+
+### 3. List documents
+GET {{baseUrl}}/api/documents
+
+### 4. Ask a question
+POST {{baseUrl}}/api/ask
+Content-Type: application/json
+
+{
+  "question": "¿Qué papeles necesito para pedir un préstamo?"
+}
+
+### 5. Ask only about one document
+POST {{baseUrl}}/api/ask
+Content-Type: application/json
+
+{
+  "question": "¿Cuántos días de vacaciones tiene alguien con siete años de antigüedad?",
+  "documentIds": ["{{upload.response.body.id}}"]
+}
+
+### 6. Delete the document
+DELETE {{baseUrl}}/api/documents/{{upload.response.body.id}}

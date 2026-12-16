@@ -1,0 +1,42 @@
+# Runs PostgreSQL with pgvector and the API. The AI models run in Ollama on this computer
+# (install it from https://ollama.com and pull the models first, see README).
+#
+#   docker compose up --build
+#   open http://localhost:5090
+#
+# To run only the database and start the API with "dotnet run":
+#   docker compose up -d db
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: askmydocs
+      POSTGRES_USER: askmydocs
+      POSTGRES_PASSWORD: askmydocs
+    ports:
+      - "5433:5432"
+    volumes:
+      - askmydocs-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U askmydocs -d askmydocs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=askmydocs;Username=askmydocs;Password=askmydocs"
+      # Ollama running on the host machine.
+      Ai__BaseUrl: "http://host.docker.internal:11434/v1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5090:8080"
+
+volumes:
+  askmydocs-data:

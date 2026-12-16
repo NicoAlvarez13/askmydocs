@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AskMyDocs.Api/AskMyDocs.Api.csproj" />
+    <Project Path="src/AskMyDocs.Core/AskMyDocs.Core.csproj" />
+    <Project Path="src/AskMyDocs.Infrastructure/AskMyDocs.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AskMyDocs.IntegrationTests/AskMyDocs.IntegrationTests.csproj" />
+    <Project Path="tests/AskMyDocs.UnitTests/AskMyDocs.UnitTests.csproj" />
+  </Folder>
+</Solution>
